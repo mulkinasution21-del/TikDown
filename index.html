@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TikDown: unduh video TikTok tanpa watermark</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#3b2fd9;--ink:#fff;--card:#fff;--text:#17133f;--lime:#d8ff4f;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#1c1670;--card:#2a2390;--text:#fff;color-scheme:dark}}
+*{box-sizing:border-box;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 'Bricolage Grotesque',system-ui,sans-serif;padding:24px}
+main{max-width:640px;margin:auto}
+.logo{font-weight:800;font-size:1.4rem}
+h1{font-size:clamp(2.4rem,9vw,4.2rem);line-height:1;font-weight:800;margin:56px 0 16px}
+form{display:flex;flex-wrap:wrap;gap:8px;margin:28px 0 12px}
+input{flex:1 1 260px;padding:16px;border:0;border-radius:8px;font:inherit;background:var(--card);color:var(--text)}
+button,.btn{padding:14px 22px;border:0;border-radius:8px;background:var(--lime);color:#17133f;font:inherit;font-weight:600;cursor:pointer;text-decoration:none;text-align:center}
+:focus-visible{outline:3px solid var(--lime);outline-offset:3px}
+button:disabled{opacity:.6}
+#result{background:var(--card);color:var(--text);border-radius:12px;padding:16px;margin-top:20px;display:grid;gap:10px}
+#result[hidden]{display:none}
+#result img{max-width:160px;border-radius:8px}
+section{margin-top:56px}
+ol{padding-left:20px}
+footer{margin-top:40px;font-size:.85rem;opacity:.8}
+</style>
+</head>
+<body>
+<main>
+<div class="logo">TikDown</div>
+<h1>Video TikTok, tanpa watermark.</h1>
+<p>Tempel link videonya, lalu unduh MP4 atau MP3.</p>
+<form id="form">
+<input id="url" type="url" required placeholder="https://vt.tiktok.com/…" aria-label="Link video TikTok">
+<button id="go">Cari video</button>
+</form>
+<p id="msg" role="status"></p>
+<div id="result" hidden></div>
+<section>
+<h2>Cara pakai</h2>
+<ol><li>Di TikTok, ketuk Bagikan lalu Salin tautan.</li><li>Tempel di kotak di atas, lalu tekan Cari video.</li><li>Pilih format yang mau diunduh.</li></ol>
+</section>
+<footer>Unduh hanya video milik sendiri atau yang sudah diizinkan pembuatnya. TikDown tidak berafiliasi dengan TikTok.</footer>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+function el(tag, props) { return Object.assign(document.createElement(tag), props); }
+$('form').onsubmit = async e => {
+  e.preventDefault();
+  $('go').disabled = true;
+  $('result').hidden = true;
+  $('msg').textContent = 'Mencari video…';
+  try {
+    const res = await fetch('/api/download?url=' + encodeURIComponent($('url').value.trim()));
+    const d = await res.json();
+    if (!res.ok) throw new Error(d.error);
+    const box = $('result');
+    box.replaceChildren(
+      el('img', { src: d.cover, alt: 'Sampul video' }),
+      el('strong', { textContent: '@' + d.author }),
+      el('p', { textContent: d.title })
+    );
+    [['Unduh video HD', d.hd, 'mp4'], ['Unduh video', d.video, 'mp4'], ['Unduh MP3', d.music, 'mp3']]
+      .filter(x => x[1])
+      .forEach(([label, url, type]) => box.append(el('a', {
+        className: 'btn', textContent: label,
+        href: `/api/file?type=${type}&url=${encodeURIComponent(url)}`
+      })));
+    box.hidden = false;
+    $('msg').textContent = '';
+  } catch (err) {
+    $('msg').textContent = err.message || 'Gagal terhubung. Coba lagi.';
+  }
+  $('go').disabled = false;
+};
+</script>
+</body>
+</html>
